@@ -51,7 +51,7 @@ class TestPackageLinuxHelpers(unittest.TestCase):
 
     def test_collect_tar_entries_and_write_tar_gz_excludes_runtime_junk(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             stage = root / "stage"
             (stage / "agent/__pycache__").mkdir(parents=True)
             (stage / "debug").mkdir(parents=True)
