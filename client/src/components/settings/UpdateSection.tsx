@@ -39,6 +39,7 @@ import {
   checkForUpdateNow,
   updateStatusTranslationKey,
 } from '@/services/silentUpdater';
+import { AUTO_UPDATE_INTERVALS, normalizeAutoUpdateInterval } from '@/types/config';
 import { SwitchTrack } from '../ui/SwitchTrack';
 
 export function UpdateSection() {
@@ -55,6 +56,8 @@ export function UpdateSection() {
     saveMirrorChyanGithubPat,
     clearMirrorChyanGithubPat,
     setMirrorChyanChannel,
+    setMirrorChyanAutoUpdate,
+    setMirrorChyanAutoCheckInterval,
     setMirrorChyanCustomMirrors,
     setMirrorChyanCustomMirrorsOnly,
     proxySettings,
@@ -83,6 +86,8 @@ export function UpdateSection() {
       saveMirrorChyanGithubPat: state.saveMirrorChyanGithubPat,
       clearMirrorChyanGithubPat: state.clearMirrorChyanGithubPat,
       setMirrorChyanChannel: state.setMirrorChyanChannel,
+      setMirrorChyanAutoUpdate: state.setMirrorChyanAutoUpdate,
+      setMirrorChyanAutoCheckInterval: state.setMirrorChyanAutoCheckInterval,
       setMirrorChyanCustomMirrors: state.setMirrorChyanCustomMirrors,
       setMirrorChyanCustomMirrorsOnly: state.setMirrorChyanCustomMirrorsOnly,
       proxySettings: state.proxySettings,
@@ -528,16 +533,30 @@ export function UpdateSection() {
       </h2>
 
       <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-5">
-        <div className="pb-4 border-b border-border space-y-1.5">
-          <div className="text-sm font-medium text-text-primary">{t('silentUpdate.autoUpdate')}</div>
-          <p className="text-xs text-text-muted leading-relaxed">{t('silentUpdate.autoUpdateHint')}</p>
-          <p className="text-xs text-text-secondary pt-1" role="status">
-            {t(updateStatusTranslationKey(installStatus, downloadStatus, updateInfo), {
-              version: updateInfo?.versionName ?? '',
-              percent: Math.round(downloadProgress?.progress ?? 0),
-            })}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
+          {/* 将隐藏复选框定位在标签内，避免聚焦时滚动设置页外层。 */}
+          <label className="relative flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" role="switch" className="peer sr-only" checked={mirrorChyanSettings.autoUpdate !== false}
+              onChange={event => setMirrorChyanAutoUpdate(event.target.checked)} aria-label={t('silentUpdate.autoUpdate')} />
+            <SwitchTrack checked={mirrorChyanSettings.autoUpdate !== false} />
+            <span><span className="block text-sm font-medium text-text-primary">{t('silentUpdate.autoUpdate')}</span>
+              <span className="block text-xs text-text-muted mt-1">{t('silentUpdate.autoUpdateHint')}</span></span>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-text-secondary">{t('silentUpdate.interval')}
+            <select value={normalizeAutoUpdateInterval(mirrorChyanSettings.autoCheckIntervalMinutes)}
+              onChange={event => setMirrorChyanAutoCheckInterval(Number(event.target.value))}
+              disabled={mirrorChyanSettings.autoUpdate === false}
+              className="bg-bg-tertiary border border-border rounded-lg px-2 py-2 text-text-primary disabled:opacity-50">
+              {AUTO_UPDATE_INTERVALS.map(minutes => <option key={minutes} value={minutes}>{t('silentUpdate.minutes', { count: minutes })}</option>)}
+            </select>
+          </label>
         </div>
+        <p className="text-xs text-text-secondary" role="status">
+          {t(updateStatusTranslationKey(installStatus, downloadStatus, updateInfo), {
+            version: updateInfo?.versionName ?? '',
+            percent: Math.round(downloadProgress?.progress ?? 0),
+          })}
+        </p>
         {installStatus === 'failed' && installError && (
           <InstallErrorAlert
             error={installError}

@@ -576,7 +576,7 @@ describe('persistent installation recovery state', () => {
     expect(fixture.download).toHaveBeenCalledOnce();
   });
 
-  it('omits any opt-out auto-update switch from settings and relies on channel switching', () => {
+  it('exposes the opt-out auto-update switch and interval selector in settings', () => {
     vi.stubEnv('DEV', false);
     fixture.state.downloadStatus = 'idle';
     fixture.state.updateInfo = null;
@@ -592,7 +592,22 @@ describe('persistent installation recovery state', () => {
     const settings = renderToStaticMarkup(createElement(UpdateSection));
     expect(settings).toContain('mirrorChyan.channelStable');
     expect(settings).toContain('mirrorChyan.channelBeta');
-    expect(settings).not.toContain('aria-label="silentUpdate.autoUpdate"');
+    expect(settings).toContain('aria-label="silentUpdate.autoUpdate"');
+    expect(settings).toContain('silentUpdate.interval');
+  });
+
+  it('skips background checks and auto install when autoUpdate is disabled', async () => {
+    vi.stubEnv('DEV', false);
+    fixture.state.mirrorChyanSettings = { autoUpdate: false, channel: 'stable' };
+    fixture.state.downloadStatus = 'idle';
+    fixture.state.projectInterface = { version: '0.2.1', mirrorchyan_rid: 'fixture-project', github: 'https://github.com/example/fixture' };
+
+    await checkForSilentUpdate(false);
+    expect(fixture.check).not.toHaveBeenCalled();
+
+    fixture.state.downloadStatus = 'completed';
+    fixture.state.installStatus = 'idle';
+    expect(await tryAutoInstallUpdate()).toBe(false);
   });
 });
 
