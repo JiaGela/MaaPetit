@@ -14,8 +14,8 @@
   "description": "$interface.description",
   "contact": "$interface.contact",
   "license": "AGPL-3.0-only AND LGPL-3.0-only AND Apache-2.0 AND MIT",
-  "github": "https://github.com/architect9331/MaaPetit",
-  "mirrorchyan_rid": "MaaPetit",
+  "github": "https://github.com/JiaGela/MaaPetit",
+  "mirrorchyan_rid": "",
   "mirrorchyan_multiplatform": true,
   "telemetry": {
     "sentry": {
