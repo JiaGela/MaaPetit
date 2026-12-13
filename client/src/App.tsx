@@ -44,7 +44,6 @@ import {
 } from '@/services/updateService';
 import {
   checkForSilentUpdate,
-  MANDATORY_AUTO_UPDATE_INTERVAL_MINUTES,
   scheduleAutoUpdateChecks,
   setAutoTaskLaunchPending,
   tryAutoInstallUpdate,
@@ -99,7 +98,7 @@ import { DebugOverlaySyncBridge } from '@/components/DebugOverlaySyncBridge';
 const SETUP_VERSION = 1;
 const STARTUP_FREE_NOTICE_LOG_ID = 'maapetit-startup-free-notice';
 import { startGlobalCallbackListener } from './components/connection/callbackCache';
-import { defaultConfig, defaultWindowSize, isValidMxuConfig } from '@/types/config';
+import { defaultConfig, defaultWindowSize, isValidMxuConfig, normalizeAutoUpdateInterval } from '@/types/config';
 
 const log = loggers.app;
 
@@ -378,6 +377,10 @@ function App() {
 
   const initialized = useRef(false);
   const [updateStartupReady, setUpdateStartupReady] = useState(false);
+  const autoUpdateEnabled = useAppStore((state) => state.mirrorChyanSettings.autoUpdate !== false);
+  const autoUpdateIntervalMinutes = useAppStore((state) =>
+    normalizeAutoUpdateInterval(state.mirrorChyanSettings.autoCheckIntervalMinutes),
+  );
   useEffect(() => {
     if (
       !updateStartupReady
@@ -385,18 +388,21 @@ function App() {
       || !isTauri()
       || import.meta.env.DEV
       || isDebugVersion(projectInterface?.version)
+      || !autoUpdateEnabled
     ) {
       return;
     }
 
     return scheduleAutoUpdateChecks(
       () => checkForSilentUpdate(),
-      MANDATORY_AUTO_UPDATE_INTERVAL_MINUTES,
+      autoUpdateIntervalMinutes,
     );
   }, [
     updateStartupReady,
     loadingState,
     projectInterface?.version,
+    autoUpdateEnabled,
+    autoUpdateIntervalMinutes,
   ]);
 
   // 监听任务 / 常驻辅助空闲与更新下载完成，空闲后自动安装并重启

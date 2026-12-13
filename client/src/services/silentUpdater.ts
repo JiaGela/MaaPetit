@@ -141,6 +141,7 @@ export async function checkForSilentUpdate(force = false): Promise<void> {
     || isDebugVersion(project?.version)
     || !project?.version
     || !(project.github || project.mirrorchyan_rid)
+    || (!force && state.mirrorChyanSettings.autoUpdate === false)
     || state.updateCheckLoading
     || ['downloading', 'completed'].includes(state.downloadStatus)
     || ['installing', 'completed'].includes(state.installStatus)
@@ -166,6 +167,7 @@ export async function checkForSilentUpdate(force = false): Promise<void> {
     const current = useAppStore.getState();
     if (
       !result
+      || (!force && current.mirrorChyanSettings.autoUpdate === false)
       || current.mirrorChyanSettings.channel !== channel
       || ['downloading', 'completed'].includes(current.downloadStatus)
       || applying
@@ -173,7 +175,7 @@ export async function checkForSilentUpdate(force = false): Promise<void> {
       return;
     }
     current.setUpdateInfo(result);
-    if (result.hasUpdate && result.downloadUrl) {
+    if ((force || current.mirrorChyanSettings.autoUpdate !== false) && result.hasUpdate && result.downloadUrl) {
       await startUpdateDownload(result);
     } else if (!platformHasInstallableUpdate()) {
       // Linux：查得到的只是「上游有新版本」这件事本身。没有可安装包，就不要走下载/安装链路，
@@ -193,6 +195,10 @@ export function checkForUpdateNow(): Promise<void> {
 
 /** Automatically installs and restarts once a downloaded package is ready and no task is active. */
 export function tryAutoInstallUpdate(): Promise<boolean> {
+  // 关闭「后台自动更新」时不再静默安装，改由顶栏/设置页的手动「立即安装」触发。
+  if (useAppStore.getState().mirrorChyanSettings.autoUpdate === false) {
+    return Promise.resolve(false);
+  }
   return applyUpdateAndRestart({ automatic: true });
 }
 

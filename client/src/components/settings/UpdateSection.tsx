@@ -38,6 +38,7 @@ import {
 } from '@/services/silentUpdater';
 import { SwitchButton } from '@/components/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';
+import { AUTO_UPDATE_INTERVALS, normalizeAutoUpdateInterval } from '@/types/config';
 import { GithubTokenGuideDialog } from './GithubTokenGuideDialog';
 
 export function UpdateSection() {
@@ -54,6 +55,8 @@ export function UpdateSection() {
     saveMirrorChyanGithubPat,
     clearMirrorChyanGithubPat,
     setMirrorChyanChannel,
+    setMirrorChyanAutoUpdate,
+    setMirrorChyanAutoCheckInterval,
     setMirrorChyanCustomMirrors,
     setMirrorChyanCustomMirrorsOnly,
     proxySettings,
@@ -82,6 +85,8 @@ export function UpdateSection() {
       saveMirrorChyanGithubPat: state.saveMirrorChyanGithubPat,
       clearMirrorChyanGithubPat: state.clearMirrorChyanGithubPat,
       setMirrorChyanChannel: state.setMirrorChyanChannel,
+      setMirrorChyanAutoUpdate: state.setMirrorChyanAutoUpdate,
+      setMirrorChyanAutoCheckInterval: state.setMirrorChyanAutoCheckInterval,
       setMirrorChyanCustomMirrors: state.setMirrorChyanCustomMirrors,
       setMirrorChyanCustomMirrorsOnly: state.setMirrorChyanCustomMirrorsOnly,
       proxySettings: state.proxySettings,
@@ -543,11 +548,50 @@ export function UpdateSection() {
       <div className="mp-card">
         <div className="mp-set-row">
           <div className="mp-set-row-left">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="mp-set-row-label">
-                <span>{t('silentUpdate.autoUpdate')}</span>
-                <HelpTip alwaysVisible content={t('silentUpdate.autoUpdateHint')} />
+            <div className="mp-set-row-label">
+              <span>{t('silentUpdate.autoUpdate')}</span>
+              <HelpTip alwaysVisible content={t('silentUpdate.autoUpdateHint')} />
+            </div>
+          </div>
+          <div className="mp-set-row-right">
+            {!isDebugMode && (
+              <SwitchButton
+                value={mirrorChyanSettings.autoUpdate !== false}
+                onChange={setMirrorChyanAutoUpdate}
+                ariaLabel={t('silentUpdate.autoUpdate')}
+              />
+            )}
+          </div>
+        </div>
+        {mirrorChyanSettings.autoUpdate !== false && !isDebugMode && (
+          <div className="mp-set-row">
+            <div className="mp-set-row-left">
+              <div className="mp-set-row-label">{t('silentUpdate.interval')}</div>
+            </div>
+            <div className="mp-set-row-right">
+              <div className="mp-segmented" role="group" aria-label={t('silentUpdate.interval')}>
+                {AUTO_UPDATE_INTERVALS.map((minutes) => (
+                  <button
+                    key={minutes}
+                    type="button"
+                    disabled={installStatus === 'installing'}
+                    onClick={() => setMirrorChyanAutoCheckInterval(minutes)}
+                    className={clsx(
+                      'mp-segmented-item',
+                      normalizeAutoUpdateInterval(mirrorChyanSettings.autoCheckIntervalMinutes) ===
+                        minutes && 'is-active',
+                    )}
+                  >
+                    {t('silentUpdate.minutes', { count: minutes })}
+                  </button>
+                ))}
               </div>
+            </div>
+          </div>
+        )}
+        <div className="mp-set-row">
+          <div className="mp-set-row-left">
+            <div className="flex flex-wrap items-center gap-2">
               {downloadStatus === 'completed' && updateInfo?.versionName && (
                 <span className="mp-pill mp-pill-accent font-mono">
                   更新已就绪 {updateInfo.versionName}
